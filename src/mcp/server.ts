@@ -17,11 +17,16 @@ const VERSION = (createRequire(import.meta.url)('../../package.json') as { versi
 const WAIT_DEFAULT_S = 600;
 const WAIT_MAX_S = 1800;
 const POLL_MS = 400;
+/** How often a wait checks that the page is still up. */
+const PAGE_CHECK_MS = 30_000;
+const PAGE_DOWN_NEXT =
+  "The page isn't running, so nobody can approve or run anything. Ask the person to start it (query-gate ui) and say when it's up, then call wait_result.";
 const OPEN = new Set(['pending', 'running']);
 
 const INSTRUCTIONS = `Queue SQL for a person to run against a database: you never run it yourself.
 propose queues a batch; the person reads each query on the query-gate page, approves the batch with
-Touch ID and confirms each query in order. Call wait_result right after proposing: it returns as
+Touch ID and confirms each query in order. If propose or wait_result says the page isn't running,
+ask the person to start it (query-gate ui) before waiting. Otherwise call wait_result right after proposing: it returns as
 soon as a query in scope finishes, is skipped, gets a comment, or the person stops it. Read the
 result, then change what is still pending (update), add to the batch (propose with batch_id), stop
 the plan (withdraw) or conclude. Only single read-only statements are accepted. Write literal values,
@@ -116,7 +121,7 @@ export function buildMcpServer(config: Config, store: Store): McpServer {
         .optional()
         .describe('Who asks, such as { tool, ticket, finding, ledger }.'),
     }),
-    args => {
+    async args => {
       const res = propose(store, config, {
         batchId: args.batch_id,
         batchTitle: args.batch_title,
@@ -128,11 +133,13 @@ export function buildMcpServer(config: Config, store: Store): McpServer {
         .map(id => store.mustGetRequest(id))
         .map(r => ({ id: r.id, warnings: lintStatement(r.sql, config.connections[r.connection]) }))
         .filter(w => w.warnings.length > 0);
+      const pageRunning = await isPageUp(page);
       return ok({
         ...res,
         ...(warnings.length > 0 ? { warnings } : {}),
         page,
-        next: 'Call wait_result with this batch_id.',
+        pageRunning,
+        next: pageRunning ? 'Call wait_result with this batch_id.' : PAGE_DOWN_NEXT,
       });
     },
   );
@@ -197,12 +204,25 @@ export function buildMcpServer(config: Config, store: Store): McpServer {
       };
       const deadline = Date.now() + (args.timeout_seconds ?? WAIT_DEFAULT_S) * 1000;
       let version: number | undefined;
+      let pageCheckedAt = 0;
       while (Date.now() < deadline && !signal.aborted) {
         const v = store.dataVersion();
         if (v !== version) {
           version = v;
           const answer = news();
           if (answer) return ok(answer);
+        }
+        // Nothing can change while the page is down: say so instead of waiting out the timeout.
+        if (Date.now() - pageCheckedAt >= PAGE_CHECK_MS) {
+          pageCheckedAt = Date.now();
+          if (!(await isPageUp(page))) {
+            return ok({
+              status: 'page not running',
+              waiting: openOf(scope()),
+              page,
+              next: PAGE_DOWN_NEXT,
+            });
+          }
         }
         await new Promise(resolve => setTimeout(resolve, POLL_MS));
       }
@@ -342,4 +362,14 @@ function waitAnswer(store: Store, all: QueryRequest[], changed: QueryRequest[], 
     stillOpen: openOf(all),
     page,
   };
+}
+
+/** Whether the page server answers. Only a HEAD of the page: nothing is read or run. */
+async function isPageUp(page: string): Promise<boolean> {
+  try {
+    await fetch(page, { method: 'HEAD', signal: AbortSignal.timeout(1000) });
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -27,6 +27,8 @@ confirms each query in order, and the results come back to you.
    the `purpose`, and in `means` what each possible result would mean. Put who asks in `origin`
    (`{ tool, ticket, finding, ledger }`) and themes in `tags`, so the history can be searched.
 2. Tell the person in one line that the batch is waiting, with the page link `propose` returned.
+   If `propose` says `pageRunning: false`, the page isn't up and nobody can approve anything: ask
+   the person to start it (`query-gate ui`) and wait for their word before step 3.
 3. `wait_result` with the batch id. It returns when a query finishes, is skipped, gets a comment
    or a note, or the person cancels it. Read every result and comment. The person may also answer
    a query that has `means` without running it: its `outcome` is `assume-real`, `assume-not` or
@@ -37,7 +39,8 @@ confirms each query in order, and the results come back to you.
 5. Repeat from 3 until nothing is open, or you have what you need.
 
 `wait_result` gives up after its timeout (10 minutes by default) and says what is still waiting.
-Call it again; don't fall back to anything else.
+Call it again; don't fall back to anything else. If it returns `page not running`, the page was
+stopped: ask the person to start it again (`query-gate ui`) before the next wait.
 
 ## Using results
 

@@ -2,6 +2,7 @@
 // side is played by writing to the store directly, as the page server would.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -28,6 +29,8 @@ describe('query-gate mcp', () => {
   writeFileSync(record, '');
   const client = new Client({ name: 'test', version: '0.0.0' });
   let store: Store;
+  // Stands in for the page server, so tools can see the page is up.
+  let pageServer: Server;
 
   const call = async (name: string, args: Record<string, unknown> = {}) => {
     const res = (await client.callTool({ name, arguments: args })) as Answer;
@@ -52,6 +55,8 @@ describe('query-gate mcp', () => {
   };
 
   before(async () => {
+    pageServer = createServer((_req, res) => res.end());
+    await new Promise<void>(resolve => pageServer.listen(4492, resolve));
     const { NODE_OPTIONS: _, ...env } = process.env;
     await client.connect(
       new StdioClientTransport({
@@ -75,6 +80,7 @@ describe('query-gate mcp', () => {
   after(async () => {
     await client.close();
     store.close();
+    pageServer.close(() => {});
   });
 
   it('offers the tools, none of which runs anything', async () => {
@@ -386,6 +392,22 @@ describe('query-gate mcp', () => {
     ]) {
       assert.ok(!loaded.includes(forbidden), `${forbidden} was loaded`);
     }
+  });
+
+  it("says when the page isn't running, instead of waiting for nobody", async () => {
+    await new Promise(resolve => pageServer.close(resolve));
+
+    const res = (await call('propose', { requests: [{ sql: 'SELECT 9 AS n', title: 'nine' }] }))
+      .data as { batchId: number; pageRunning: boolean; next: string };
+    const startedAt = Date.now();
+    const wait = (await call('wait_result', { batch_id: res.batchId, timeout_seconds: 20 }))
+      .data as { status: string; next: string };
+
+    assert.equal(res.pageRunning, false);
+    assert.match(res.next, /query-gate ui/);
+    assert.equal(wait.status, 'page not running');
+    assert.match(wait.next, /query-gate ui/);
+    assert.ok(Date.now() - startedAt < 5000, 'wait_result waited although the page is down');
   });
 });
 

@@ -75,7 +75,8 @@ has a `tunnel.command`, the page starts the tunnel, and it only ever stops a tun
 `query-gate mcp` serves the agent's tools over MCP: `propose` (queue a batch), `wait_result`
 (returns as soon as the person runs, skips or comments on a query), `update`, `withdraw`,
 `get_result`, `list`, `search_history`, and `render` (counts, timings and plans as text for
-notes and pull requests, never rows).
+notes and pull requests, never rows). `propose` and `wait_result` also say when the page isn't running, so the agent
+asks for it to be started instead of waiting for nobody.
 
 The repo is also a Claude Code plugin marketplace. The `query-gate` plugin registers the MCP
 server, a skill for the propose, wait and adapt loop, a check at session start, and a guard on
