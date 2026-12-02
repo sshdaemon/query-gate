@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "query-gate": {
+      "command": "query-gate",
+      "args": ["mcp"]
+    }
+  }
+}

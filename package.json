@@ -1,0 +1,80 @@
+{
+  "name": "query-gate",
+  "version": "0.1.0",
+  "description": "Run SQL against a database only after a person approves it, and hand the results back to a coding agent.",
+  "keywords": [
+    "approval",
+    "claude-code",
+    "mcp",
+    "mysql",
+    "sql",
+    "webauthn"
+  ],
+  "homepage": "https://github.com/sshdaemon/query-gate#readme",
+  "bugs": {
+    "url": "https://github.com/sshdaemon/query-gate/issues"
+  },
+  "license": "MIT",
+  "author": "sshdaemon",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sshdaemon/query-gate.git"
+  },
+  "bin": {
+    "query-gate": "bin/query-gate.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "plugin",
+    ".claude-plugin",
+    "README.md",
+    "LICENSE",
+    "config.example.json"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "TSX_DISABLE_CACHE=1 node --disable-sigusr1 --import tsx src/cli.ts",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "tsx --test test/*.test.ts",
+    "pretest": "npm run -s build",
+    "lint": "oxlint --deny-warnings",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "check": "npm run -s lint && npm run -s format:check && npm run -s typecheck && npm test",
+    "prepack": "npm run -s build",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && lefthook install || true",
+    "install:packed": "npm pack --pack-destination \"${TMPDIR:-/tmp}\" && npm install -g \"${TMPDIR:-/tmp}/query-gate-$npm_package_version.tgz\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "@shoelace-style/shoelace": "2.20.1",
+    "@simplewebauthn/server": "14.1.0",
+    "better-sqlite3": "13.2.0",
+    "fastify": "5.12.8",
+    "mysql2": "3.24.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "24.19.4",
+    "esbuild": "0.28.2",
+    "lefthook": "2.1.14",
+    "lit": "3.3.3",
+    "oxfmt": "0.64.0",
+    "oxlint": "1.79.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.28.2": true,
+    "lefthook@2.1.14": true
+  }
+}

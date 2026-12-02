@@ -1,0 +1,16 @@
+{
+  "name": "query-gate",
+  "owner": {
+    "name": "sshdaemon"
+  },
+  "metadata": {
+    "description": "query-gate: a person approves and runs the SQL an agent queues."
+  },
+  "plugins": [
+    {
+      "name": "query-gate",
+      "source": "./plugin",
+      "description": "Queue SQL for a person to approve and run, wait for the results, and search earlier ones. The agent never runs a query itself."
+    }
+  ]
+}

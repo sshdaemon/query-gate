@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>query-gate</title>
+    <link rel="stylesheet" href="/vendor/shoelace/themes/light.css" />
+    <link rel="stylesheet" href="/vendor/shoelace/themes/dark.css" />
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <span class="brand">query-gate</span>
+      <span class="live paused" id="live" title="Updates as soon as anything changes">live</span>
+    </header>
+    <main><qg-app aria-live="polite"></qg-app></main>
+  </body>
+</html>

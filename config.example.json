@@ -1,0 +1,30 @@
+{
+  "connections": {
+    "replica": {
+      "host": "127.0.0.1",
+      "port": 3307,
+      "user": "app_reader",
+      "database": "app",
+      "tunnel": {
+        "command": [
+          "cloudflared",
+          "access",
+          "tcp",
+          "--hostname",
+          "db.example.com",
+          "--url",
+          "localhost:3307"
+        ]
+      },
+      "maxExecutionMs": 60000,
+      "rowCap": 5000,
+      "largeTables": ["orders", "events"]
+    }
+  },
+  "ui": {
+    "port": 4480
+  },
+  "retention": {
+    "rowsDays": 30
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "query-gate",
+  "version": "0.1.0",
+  "description": "Queue SQL for a person to approve and run, wait for the results, and search earlier ones. The agent never runs a query itself; a guard keeps it away from the database, the page and the gate's files.",
+  "author": {
+    "name": "sshdaemon"
+  }
+}
