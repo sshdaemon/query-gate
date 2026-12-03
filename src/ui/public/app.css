@@ -12,6 +12,11 @@
   --warn: #9a6200;
   --warn-bg: #fdf0d5;
   --code-bg: #f1f0ec;
+  --sql-keyword: #3b4cca;
+  --sql-string: #1a7f4b;
+  --sql-number: #9a6200;
+  --sql-name: #7a3e9d;
+  --sql-comment: #8a8f99;
   --shadow: 0 1px 2px rgba(20, 24, 40, 0.06), 0 4px 14px rgba(20, 24, 40, 0.04);
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --sl-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -35,6 +40,11 @@
     --warn: #f2c46b;
     --warn-bg: #372b12;
     --code-bg: #15171d;
+    --sql-keyword: #8f9bff;
+    --sql-string: #5fd19a;
+    --sql-number: #f2c46b;
+    --sql-name: #d4a5ff;
+    --sql-comment: #7d8594;
     --shadow: none;
   }
 }
@@ -265,6 +275,24 @@ pre {
 pre.sql {
   white-space: pre-wrap;
   padding-right: 40px;
+  line-height: 1.5;
+}
+.t-keyword {
+  color: var(--sql-keyword);
+  font-weight: 600;
+}
+.t-string {
+  color: var(--sql-string);
+}
+.t-number {
+  color: var(--sql-number);
+}
+.t-name {
+  color: var(--sql-name);
+}
+.t-comment {
+  color: var(--sql-comment);
+  font-style: italic;
 }
 pre.error {
   background: var(--bad-bg);

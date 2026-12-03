@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
+import Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import { parseConfig, type Config } from '../src/core/config.js';
 import { propose, updateSql } from '../src/core/propose.js';
@@ -290,6 +291,36 @@ describe('the gate', () => {
     await settle();
     assert.deepEqual(runner.ran, ['SELECT 1', 'SELECT 2']);
     assert.equal(store.getBatch(batchId)!.status, 'closed');
+    assert.ok(store.getBatch(batchId)!.closedAt);
+    // A batch that just finished stays with the open ones, not folded into earlier batches.
+    const state = (await call('GET', '/api/state')).body as {
+      batches: { id: number }[];
+      history: { id: number }[];
+    };
+    assert.ok(state.batches.some(x => x.id === batchId));
+    assert.ok(!state.history.some(x => x.id === batchId));
+  });
+
+  it('folds a batch into earlier batches 30 minutes after it closed, or at once without a close time', async () => {
+    const old = queue('SELECT 1').batchId;
+    const unknown = queue('SELECT 2').batchId;
+    const raw = new Database(join(dir, 'history.sqlite'));
+    raw
+      .prepare("UPDATE batches SET status = 'closed', closed_at = ? WHERE id = ?")
+      .run(new Date(Date.now() - 31 * 60_000).toISOString(), old);
+    raw.prepare("UPDATE batches SET status = 'closed', closed_at = NULL WHERE id = ?").run(unknown);
+    raw.close();
+    const state = (await call('GET', '/api/state')).body as {
+      batches: { id: number }[];
+      history: { id: number }[];
+    };
+    for (const id of [old, unknown]) {
+      assert.ok(!state.batches.some(x => x.id === id), `batch ${id} still listed`);
+      assert.ok(
+        state.history.some(x => x.id === id),
+        `batch ${id} not in history`,
+      );
+    }
   });
 
   it('refuses a query whose SQL changed after approval', async () => {

@@ -54,6 +54,7 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 const COOKIE = 'qg_session';
+const RECENTLY_DONE_MS = 30 * 60_000;
 
 export interface ServerDeps {
   config: Config;
@@ -186,6 +187,11 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
 
   app.get('/api/state', async req => {
     const status = runner.status();
+    // A batch that just finished stays with the open ones for a while, so its results don't jump
+    // out of sight the moment its last query ends.
+    const since = Date.now() - RECENTLY_DONE_MS;
+    const closed = store.closedBatches(30);
+    const recent = closed.filter(b => b.closedAt !== null && Date.parse(b.closedAt) >= since);
     return {
       origin,
       connections: Object.entries(config.connections).map(([name, c]) => ({
@@ -202,8 +208,8 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
       session: hasSession(req),
       credential: credential?.state ?? null,
       credentialProblem: credential?.state === 'unavailable' ? credential.reason : null,
-      batches: store.openBatches().map(b => batchView(b)),
-      history: store.closedBatches(30).map(b => batchView(b)),
+      batches: [...store.openBatches(), ...recent.toReversed()].map(b => batchView(b)),
+      history: closed.filter(b => !recent.includes(b)).map(b => batchView(b)),
     };
   });
 

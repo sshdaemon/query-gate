@@ -15,6 +15,7 @@ import '@shoelace-style/shoelace/dist/components/spinner/spinner.js';
 import '@shoelace-style/shoelace/dist/components/tag/tag.js';
 import '@shoelace-style/shoelace/dist/components/textarea/textarea.js';
 import { html, LitElement, nothing } from 'lit';
+import { formatSql, highlightSql } from './sql.js';
 import {
   get,
   post,
@@ -194,7 +195,7 @@ class QgApp extends LitElement {
           : nothing
       }
       ${this.connectionCard(s)} ${this.credentialAlert(s)} ${this.comparePanel()}
-      <h2>Waiting</h2>
+      <h2>Batches</h2>
       ${
         s.batches.length > 0
           ? s.batches.map(b => this.batchCard(s, b))
@@ -280,7 +281,7 @@ class QgApp extends LitElement {
           }
         </div>
         ${r.purpose ? html`<p class="purpose">${r.purpose}</p>` : nothing}
-        <pre class="sql">${r.sql}</pre>
+        <pre class="sql">${highlightSql(formatSql(r.sql))}</pre>
         ${r.lastRun ? this.resultBlock(r.lastRun, r.title) : nothing}
       </section>`;
     });
@@ -498,6 +499,7 @@ class QgApp extends LitElement {
           ${originText(b.origin).map(t => html`<sl-tag size="small">${t}</sl-tag>`)}
         </div>
         <div class="right">
+          ${open ? nothing : html`<sl-badge variant="neutral">Done</sl-badge>`}
           ${open && b.approved && !b.needsApproval ? html`<sl-badge variant="success">Approved</sl-badge>` : nothing}
           ${
             open && b.needsApproval
@@ -574,7 +576,7 @@ class QgApp extends LitElement {
       ${r.purpose ? html`<p class="purpose">${r.purpose}</p>` : nothing}
       ${r.means ? html`<p class="means"><span class="muted">What it means:</span> ${r.means}</p>` : nothing}
       <div class="sql-wrap">
-        <pre class="sql">${r.sql}</pre>
+        <pre class="sql">${highlightSql(formatSql(r.sql))}</pre>
         <sl-copy-button class="copy" value=${r.sql}></sl-copy-button>
       </div>
       ${r.lint.map(w => html`<p class="lint"><sl-icon name="exclamation-triangle"></sl-icon> ${w}</p>`)}

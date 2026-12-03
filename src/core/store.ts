@@ -25,6 +25,8 @@ export interface Batch {
   origin: Record<string, unknown> | null;
   status: 'open' | 'closed';
   createdAt: string;
+  /** When its last query finished; null for batches closed before this was recorded. */
+  closedAt: string | null;
 }
 
 export interface QueryRequest {
@@ -177,6 +179,7 @@ export class Store {
         this.addColumn('requests', 'outcome', 'TEXT');
         this.addColumn('runs', 'pruned', 'INTEGER NOT NULL DEFAULT 0');
         this.addColumn('runs', 'single_value', 'TEXT');
+        this.addColumn('batches', 'closed_at', 'TEXT');
       })
       .immediate();
   }
@@ -507,7 +510,9 @@ export class Store {
       )
       .get(batchId) as { n: number };
     if (open.n === 0)
-      this.db.prepare("UPDATE batches SET status = 'closed' WHERE id = ?").run(batchId);
+      this.db
+        .prepare("UPDATE batches SET status = 'closed', closed_at = ? WHERE id = ?")
+        .run(new Date().toISOString(), batchId);
   }
 }
 
@@ -538,6 +543,7 @@ function toBatch(r: Row): Batch {
     origin: parse(r.origin, null),
     status: r.status as Batch['status'],
     createdAt: r.created_at as string,
+    closedAt: (r.closed_at as string | null) ?? null,
   };
 }
 
